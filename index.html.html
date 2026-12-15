@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Verb Quest - Simple Present: Daily Activity</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b0f2a;font-family:"Trebuchet MS","Segoe UI",Verdana,Arial,sans-serif;color:#2b1d0e}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center center;overflow:hidden;background:#5ec8ff}
+
+/* ===== Latar dunia ===== */
+#sky{position:absolute;inset:0;background:linear-gradient(#3aa7ff,#9be1ff 70%,#d6f6ff)}
+#sun{position:absolute;right:90px;top:100px;width:110px;height:110px;border-radius:50%;background:radial-gradient(#fff6a8,#ffd43b);box-shadow:0 0 60px 20px rgba(255,230,100,.55)}
+.cloud{position:absolute;height:46px;width:150px;background:#fff;border-radius:46px;animation:drift 70s linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:62px;height:62px;left:24px;top:-30px}
+.cloud::after{width:48px;height:48px;left:80px;top:-20px}
+@keyframes drift{from{transform:translateX(-260px)}to{transform:translateX(1500px)}}
+.hill{position:absolute;bottom:120px;border-radius:50% 50% 0 0}
+#ground{position:absolute;left:0;right:0;bottom:0;height:128px;background:
+ linear-gradient(#52d13f 0 16px,#2c9a2a 16px 24px,transparent 24px),
+ repeating-linear-gradient(90deg,rgba(60,25,5,.35) 0 4px,transparent 4px 64px),
+ repeating-linear-gradient(0deg,rgba(60,25,5,.35) 0 4px,transparent 4px 34px),
+ #c9652b}
+
+/* ===== Layar ===== */
+.screen{position:absolute;inset:0;display:none;z-index:2}
+.screen.active{display:block;animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{position:absolute;background:#fff8e1;border:6px solid #3b2a14;border-radius:26px;box-shadow:0 10px 0 #3b2a14;color:#2b1d0e}
+
+/* ===== Tombol ===== */
+.btn{min-height:68px;padding:10px 34px;font-size:30px;font-weight:900;letter-spacing:.5px;color:#3b2a14;background:#ffcf1f;border:5px solid #3b2a14;border-radius:20px;box-shadow:0 7px 0 #3b2a14;transition:transform .08s}
+.btn:active{transform:translateY(5px);box-shadow:0 2px 0 #3b2a14}
+.btn.green{background:#52d13f}
+.btn.red{background:#ff6b5e}
+.btn.blue{background:#8cc8ff}
+.btn.small{min-height:56px;font-size:24px;padding:6px 22px}
+
+/* ===== HUD ===== */
+#hud{position:absolute;left:0;right:0;top:0;height:80px;z-index:6;display:none;align-items:center;justify-content:space-between;padding:0 18px;background:rgba(18,22,66,.93);border-bottom:5px solid #000;color:#fff}
+#path{display:flex;align-items:center;gap:0}
+.node{width:50px;height:50px;border-radius:50%;border:4px solid #fff;background:#59608f;color:#fff;font-size:26px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.node.cur{background:#ffcf1f;color:#3b2a14;border-color:#fff;box-shadow:0 0 0 4px #ff9d00}
+.node.done{background:#52d13f;color:#073d0a}
+.link{width:34px;height:8px;background:#fff;opacity:.6}
+#hudMid{width:430px;text-align:center}
+#hudTitle{font-size:24px;font-weight:900;letter-spacing:.5px}
+#bar{height:18px;background:#2b3170;border:3px solid #fff;border-radius:12px;overflow:hidden;margin:4px 0 2px}
+#barFill{height:100%;width:0;background:linear-gradient(#9dff7a,#38b52a);transition:width .4s}
+#hudProg{font-size:17px;font-weight:700}
+#hudRight{display:flex;align-items:center;gap:14px}
+#hearts{font-size:38px;letter-spacing:3px;color:#ff4a5e;text-shadow:2px 2px 0 #000;min-width:120px}
+#hearts .off{color:#4b4f7a}
+#hearts.hit{animation:shake .4s}
+#score{font-size:28px;font-weight:900;color:#ffe45e;min-width:150px;text-align:right}
+.ibtn{width:54px;height:54px;border-radius:14px;border:4px solid #fff;background:#3a4199;color:#fff;font-size:26px;font-weight:900}
+.ibtn:active{transform:scale(.92)}
+
+/* ===== Pahlawan ===== */
+.hero{position:absolute;width:90px;height:124px;bottom:128px;transition:left .35s ease}
+.hero svg{display:block}
+.hero.jump svg{animation:hjump .45s ease-out}
+@keyframes hjump{0%{transform:translateY(0)}45%{transform:translateY(-50px)}100%{transform:translateY(0)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+
+/* ===== Blok & koin ===== */
+.qblock,.tile{border:5px solid #3b2a14;border-radius:14px;color:#3b2a14;font-weight:900;
+ background:
+ radial-gradient(circle at 12px 12px,#8a5a00 4px,transparent 5px),
+ radial-gradient(circle at calc(100% - 12px) 12px,#8a5a00 4px,transparent 5px),
+ radial-gradient(circle at 12px calc(100% - 12px),#8a5a00 4px,transparent 5px),
+ radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),#8a5a00 4px,transparent 5px),
+ linear-gradient(#ffdf5e,#f5a800);
+ box-shadow:0 8px 0 #8a5a00}
+.qblock{position:absolute;top:365px;width:300px;height:92px;font-size:38px;display:flex;align-items:center;justify-content:center;padding:0 16px}
+.qblock:active{filter:brightness(1.08)}
+.qblock.right{background:linear-gradient(#8bf067,#2fa81f);color:#05300a;box-shadow:0 8px 0 #17660f}
+.qblock.wrong{background:linear-gradient(#e24b4b,#b81a1a);color:#fff;box-shadow:0 8px 0 #6b0d0d;animation:shake .4s;opacity:.85}
+.qblock.bump{animation:bump .3s}
+@keyframes bump{0%{transform:translateY(0)}40%{transform:translateY(-16px)}100%{transform:translateY(0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
+.pop{position:absolute;z-index:40;font-size:46px;font-weight:900;color:#fff3a0;text-shadow:3px 3px 0 #3b2a14,-2px -2px 0 #3b2a14,2px -2px 0 #3b2a14,-2px 2px 0 #3b2a14;pointer-events:none;animation:pop 1s ease-out forwards}
+@keyframes pop{from{transform:translateY(0) scale(.7);opacity:1}to{transform:translateY(-100px) scale(1.2);opacity:0}}
+
+/* ===== Papan kalimat ===== */
+.sign{position:absolute;background:#fff8e1;border:6px solid #3b2a14;border-radius:22px;box-shadow:0 8px 0 #3b2a14;text-align:center;padding:14px 24px}
+.sign .tag{display:inline-block;background:#3b2a14;color:#ffe45e;font-size:20px;font-weight:900;padding:4px 18px;border-radius:20px;margin-bottom:8px}
+.sent{font-size:46px;font-weight:800;line-height:1.25}
+.sent .sub{color:#0c4fc4;text-decoration:underline;text-decoration-thickness:4px}
+.sent .blank{display:inline-block;min-width:200px;border-bottom:6px solid #3b2a14;color:transparent;text-align:center}
+.sent .blank.filled{color:#0b7a1c;border-bottom-color:#0b7a1c}
+.sent .inf{font-size:32px;color:#8a3b00}
+
+/* ===== Umpan balik ===== */
+.fb{position:absolute;display:none;align-items:center;gap:18px;padding:10px 20px;border:5px solid #3b2a14;border-radius:18px;font-size:25px;font-weight:800;line-height:1.25;z-index:4}
+.fb .msg{flex:1}
+.fb.ok{background:#d6ffcf;color:#073d0a}
+.fb.no{background:#ffe0e0;color:#6b0d0d}
+.fb.info{background:#e1eeff;color:#0b2a6b}
+
+/* ===== Misi 2 ===== */
+#tiles{position:absolute;left:40px;width:1200px;top:222px;display:flex;justify-content:center;gap:20px}
+.tile{position:relative;width:210px;height:84px;font-size:34px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+.tile.sel{outline:7px solid #1e6bff;outline-offset:3px}
+.tile.dragging{opacity:.3}
+.tile.used{opacity:0;pointer-events:none}
+.ghost{position:absolute;z-index:30;pointer-events:none;transform:scale(1.08) rotate(-3deg);opacity:.96}
+#pipes{position:absolute;left:40px;width:1200px;bottom:128px;display:flex;justify-content:center;gap:26px;align-items:flex-end}
+.pipe{position:relative;width:200px;height:170px;cursor:pointer}
+.pipe .lip{position:absolute;top:0;left:-9px;right:-9px;height:58px;border:5px solid #08340f;border-radius:12px;background:linear-gradient(90deg,#1c7d27,#45c552 30%,#1c7d27 62%,#146a1e);display:flex;align-items:center;justify-content:center;font-size:35px;font-weight:900;color:#fff;text-shadow:2px 2px 0 #08340f;z-index:2}
+.pipe .body{position:absolute;top:52px;left:0;right:0;bottom:0;border:5px solid #08340f;border-top:0;background:linear-gradient(90deg,#1c7d27,#45c552 30%,#1c7d27 62%,#146a1e);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:21px;font-weight:800;text-shadow:2px 2px 0 #08340f;text-align:center;padding-top:8px}
+.pipe.hl{filter:drop-shadow(0 0 14px #ffe45e) brightness(1.15)}
+.pipe.filled .lip{background:linear-gradient(90deg,#d5a400,#ffe45e 30%,#d5a400 62%,#b78800);color:#3b2a14;text-shadow:none;border-color:#3b2a14}
+.pipe.bad{animation:shake .4s}
+
+/* ===== Misi 3 ===== */
+.board{position:absolute;left:100px;top:96px;width:1080px;height:236px;background:#fff8e1;border:6px solid #3b2a14;border-radius:22px;box-shadow:0 8px 0 #3b2a14;text-align:center;padding:14px 26px}
+#l3Sent{margin-top:6px;line-height:1.5}
+.tok{display:inline-block;font-size:46px;font-weight:800;color:#2b1d0e;background:transparent;border:3px dashed rgba(43,29,14,.3);border-radius:12px;padding:0 10px;margin:4px 3px}
+.tok:active{background:#ffe9a8}
+.tok.bad{background:#ffd0d0;border:3px solid #c21f1f;text-decoration:line-through;opacity:.8}
+.tok.found{background:#ffd0d0;border:3px solid #c21f1f}
+.tok.fixed{background:#c9f7c2;border:3px solid #1f8a2a;color:#0b3d0b}
+#l3Opts{position:absolute;left:100px;width:1080px;top:455px;display:none;justify-content:center;gap:40px}
+#l3Opts .qblock{position:relative;top:0;width:290px}
+
+/* ===== Modal ===== */
+#modal{position:absolute;inset:0;z-index:20;background:rgba(5,8,40,.68);display:none;align-items:center;justify-content:center}
+#modal.on{display:flex;animation:fadein .25s ease}
+#mbox{width:780px;background:#fff8e1;border:7px solid #3b2a14;border-radius:30px;box-shadow:0 12px 0 #3b2a14;padding:28px 36px;text-align:center}
+.mt{font-size:50px;font-weight:900;color:#c2410c;text-shadow:2px 2px 0 #ffe45e}
+.mt.good{color:#0b7a1c}
+.mt.bad{color:#b81a1a}
+.ms{font-size:28px;font-weight:900;color:#0c4fc4;margin-top:4px}
+.mstars{font-size:70px;line-height:1.1;margin:6px 0}
+.mstars .on{color:#ffb800;text-shadow:3px 3px 0 #3b2a14}
+.mstars .off{color:#c8bfa8}
+.mb{font-size:26px;font-weight:700;line-height:1.35;margin:8px 0 18px}
+.mbtn{display:flex;gap:20px;justify-content:center}
+
+/* ===== Halaman umum ===== */
+.h1{font-size:48px;font-weight:900;color:#c2410c;text-shadow:2px 2px 0 #ffe45e}
+.logo{position:absolute;left:0;right:0;text-align:center;font-weight:900;color:#ffdd2e;text-shadow:0 7px 0 #b34700,0 0 0 #000,4px 4px 0 #3b2a14,-4px -4px 0 #3b2a14,4px -4px 0 #3b2a14,-4px 4px 0 #3b2a14}
+.chip{display:inline-block;background:#fff8e1;border:4px solid #3b2a14;border-radius:30px;padding:6px 20px;font-size:23px;font-weight:800;margin:4px}
+.col h3{font-size:28px;font-weight:900;color:#0c4fc4;margin-bottom:8px;border-bottom:4px solid #3b2a14;padding-bottom:4px}
+.col p{font-size:21px;font-weight:700;line-height:1.32;margin-bottom:7px}
+.col b{color:#c2410c}
+.rrow{display:flex;align-items:center;justify-content:space-between;background:#fff;border:4px solid #3b2a14;border-radius:16px;padding:8px 20px;margin-bottom:10px;font-size:28px;font-weight:900}
+.rrow .st{font-size:38px}
+.rrow .st .on{color:#ffb800;text-shadow:2px 2px 0 #3b2a14}
+.rrow .st .off{color:#c8bfa8}
+.conf{position:absolute;top:-30px;width:14px;height:22px;z-index:3;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(780px) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- Latar -->
+  <div id="sky"></div><div id="sun"></div>
+  <div class="cloud" style="top:130px;animation-delay:-10s"></div>
+  <div class="cloud" style="top:230px;animation-delay:-38s;transform-origin:left"></div>
+  <div class="cloud" style="top:330px;animation-delay:-55s"></div>
+  <div class="hill" style="left:-80px;width:520px;height:210px;background:#6fd36a"></div>
+  <div class="hill" style="left:300px;width:640px;height:150px;background:#4fc05a"></div>
+  <div class="hill" style="left:820px;width:560px;height:230px;background:#6fd36a"></div>
+  <div id="ground"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="path"><div class="node">1</div><i class="link"></i><div class="node">2</div><i class="link"></i><div class="node">3</div></div>
+    <div id="hudMid"><div id="hudTitle"></div><div id="bar"><div id="barFill"></div></div><div id="hudProg"></div></div>
+    <div id="hudRight"><div id="hearts"></div><div id="score">SKOR 0</div><button class="ibtn" id="btnSnd" title="Suara">🔊</button><button class="ibtn" id="btnHome" title="Awal">⌂</button></div>
+  </div>
+
+  <!-- 1. HALAMAN PEMBUKA -->
+  <section id="sTitle" class="screen active">
+    <div class="chip" style="position:absolute;left:70px;top:46px;background:#ffe45e">Kelas XI · Fase F</div>
+    <div class="logo" style="top:100px;font-size:130px;text-align:left;left:70px;letter-spacing:4px">VERB QUEST</div>
+    <div style="position:absolute;left:76px;top:250px;width:760px;font-size:36px;font-weight:900;color:#fff;text-shadow:3px 3px 0 #3b2a14,-2px -2px 0 #3b2a14,2px -2px 0 #3b2a14,-2px 2px 0 #3b2a14">Petualangan Rudi: Simple Present dalam Daily Activity</div>
+    <div style="position:absolute;left:70px;top:345px;width:780px">
+      <span class="chip">Simple Present Tense</span><span class="chip">Daily Activity</span><span class="chip">Verb Infinitive</span>
+    </div>
+    <div class="card" style="left:76px;top:430px;width:700px;padding:14px 22px;font-size:23px;font-weight:700;line-height:1.3"><b style="color:#c2410c">Tujuan:</b> menganalisis kata kerja bentuk Simple Present dalam kegiatan sehari-hari.</div>
+    <button class="btn green" id="btnPlay" style="position:absolute;left:76px;top:545px;font-size:40px;min-height:80px;padding:10px 60px">▶ MAIN</button>
+    <div class="qblock" style="left:900px;top:130px;width:96px;height:96px;font-size:56px;animation:bob 2s ease-in-out infinite">?</div>
+    <div class="qblock" style="left:1020px;top:90px;width:96px;height:96px;font-size:56px;animation:bob 2s ease-in-out .5s infinite">?</div>
+    <div class="qblock" style="left:1140px;top:130px;width:96px;height:96px;font-size:56px;animation:bob 2s ease-in-out 1s infinite">?</div>
+    <div id="heroTitle" class="hero" style="left:1000px;transform:scale(2.4);transform-origin:bottom center;animation:bob 1.6s ease-in-out infinite"></div>
+  </section>
+
+  <!-- 2. INSTRUKSI -->
+  <section id="sInstr" class="screen">
+    <div class="card" style="left:60px;top:34px;width:1160px;height:600px;padding:22px 30px">
+      <div class="h1" style="text-align:center;margin-bottom:10px">CARA BERMAIN</div>
+      <div style="display:flex;gap:26px">
+        <div class="col" style="flex:1.15">
+          <h3>📘 Rumus Simple Present</h3>
+          <p><b>I / You / We / They</b> → V1 (infinitive tanpa <i>to</i>). <i>I wake up.</i></p>
+          <p><b>He / She / It</b> → V1 + s / es. <i>She wakes up.</i></p>
+          <p>Akhiran <b>-sh, -ch, -s, -x, -o</b> → + es (brush → brushes)</p>
+          <p>Konsonan + <b>y</b> → <b>ies</b> (study → studies)</p>
+          <p>Khusus: have → <b>has</b>, do → <b>does</b></p>
+        </div>
+        <div class="col" style="flex:1">
+          <h3>🗺 Alur Misi</h3>
+          <p><b>Misi 1 · Blok Kata Kerja:</b> ketuk blok berisi kata kerja yang tepat.</p>
+          <p><b>Misi 2 · Pipa Bentuk Kata Kerja:</b> seret (atau ketuk) infinitive ke pipa bentuk He/She/It.</p>
+          <p><b>Misi 3 · Detektif Grammar:</b> temukan kata kerja yang salah lalu perbaiki.</p>
+        </div>
+        <div class="col" style="flex:1">
+          <h3>⭐ Aturan & Skor</h3>
+          <p>♥ Tiap misi punya <b>3 nyawa</b>. Jawaban salah = nyawa berkurang.</p>
+          <p>Benar di percobaan pertama = <b>skor penuh</b>, percobaan ulang = <b>setengah</b>.</p>
+          <p>Nyawa habis = misi diulang. Skor maksimal <b>300</b>.</p>
+          <p>Bintang = sisa nyawa tiap misi. 🔊 untuk suara.</p>
+        </div>
+      </div>
+      <div style="position:absolute;left:30px;right:30px;bottom:18px;display:flex;justify-content:space-between">
+        <button class="btn blue" id="btnBackTitle">◀ KEMBALI</button>
+        <button class="btn green" id="btnStart1">MULAI MISI 1 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. MISI 1 -->
+  <section id="sL1" class="screen">
+    <div class="sign" style="left:100px;top:92px;width:1080px;height:166px"><span class="tag" id="l1Tag"></span><div class="sent" id="l1Sent"></div></div>
+    <div class="fb" id="fb1" style="left:100px;top:268px;width:1080px"></div>
+    <div id="l1Blocks"><button class="qblock" style="left:110px"></button><button class="qblock" style="left:490px"></button><button class="qblock" style="left:870px"></button></div>
+    <div class="hero" id="hero1" style="left:595px"></div>
+  </section>
+
+  <!-- 4. MISI 2 -->
+  <section id="sL2" class="screen">
+    <div class="sign" style="left:100px;top:92px;width:1080px;height:106px;padding:12px 20px"><span class="tag">Misi 2</span><div style="font-size:28px;font-weight:800;line-height:1.2">Seret (atau ketuk) kata kerja <span style="color:#0c4fc4">infinitive</span> ke pipa bentuk <span style="color:#0c4fc4">He / She / It</span> yang tepat!</div></div>
+    <div id="tiles"></div>
+    <div class="fb" id="fb2" style="left:100px;top:326px;width:1080px"></div>
+    <div id="pipes"></div>
+  </section>
+
+  <!-- 5. MISI 3 -->
+  <section id="sL3" class="screen">
+    <div class="board"><span class="tag" style="display:inline-block;background:#3b2a14;color:#ffe45e;font-size:20px;font-weight:900;padding:4px 18px;border-radius:20px">📖 Rudi's Daily Routine · <span id="l3Tag"></span></span>
+      <div style="font-size:24px;font-weight:800;color:#8a3b00;margin-top:6px">Ketuk kata kerja yang SALAH menurut subjeknya!</div>
+      <div id="l3Sent"></div></div>
+    <div class="fb" id="fb3" style="left:100px;top:344px;width:1080px"></div>
+    <div id="l3Opts"><button class="qblock"></button><button class="qblock"></button><button class="qblock"></button></div>
+  </section>
+
+  <!-- 6. HASIL AKHIR -->
+  <section id="sResult" class="screen">
+    <div class="card" style="left:100px;top:36px;width:1080px;height:600px;padding:20px 34px">
+      <div class="h1" style="text-align:center;margin-bottom:10px">🏁 HASIL AKHIR PETUALANGAN</div>
+      <div id="resRows"></div>
+      <div style="font-size:23px;font-weight:700;line-height:1.35;margin-top:10px;background:#e1eeff;border:4px solid #3b2a14;border-radius:16px;padding:10px 18px"><b style="color:#0c4fc4">Ringkasan:</b> <b>I/You/We/They</b> + V1 · <b>He/She/It</b> + V1 + s/es (brush → brushes, study → studies, have → has, do → does). Selalu cek subjek sebelum memilih bentuk kata kerja!</div>
+      <div style="position:absolute;left:0;right:0;bottom:16px;text-align:center"><button class="btn green" id="btnToScore">LIHAT SKOR AKHIR ▶</button></div>
+    </div>
+  </section>
+
+  <!-- 7. SKOR AKHIR -->
+  <section id="sScore" class="screen">
+    <div class="card" style="left:240px;top:36px;width:800px;height:600px;text-align:center;padding:20px">
+      <div class="h1">🏆 SKOR AKHIR</div>
+      <div id="finScore" style="font-size:120px;font-weight:900;color:#0c4fc4;line-height:1.05;text-shadow:4px 4px 0 #ffe45e;margin-top:6px"></div>
+      <div id="finPct" style="font-size:30px;font-weight:800;margin-bottom:4px"></div>
+      <div id="finRank" style="font-size:50px;font-weight:900;color:#c2410c"></div>
+      <div id="finMsg" style="font-size:24px;font-weight:700;margin:8px 40px 0;line-height:1.3"></div>
+      <div style="position:absolute;left:0;right:0;bottom:18px;display:flex;gap:20px;justify-content:center">
+        <button class="btn blue" id="btnBackRes">◀ HASIL</button>
+        <button class="btn green" id="btnAgain">↻ MAIN LAGI</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="modal"><div id="mbox"></div></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var stage=$('#stage'), scale=1;
+function fit(){var w=window.innerWidth||1280,h=window.innerHeight||720;scale=Math.min(w/1280,h/720)||1;stage.style.transform='translate(-50%,-50%) scale('+scale+')'}
+window.addEventListener('resize',fit);fit();setTimeout(fit,300);
+
+var S={sound:true,score:0,cur:0,hearts:3,locked:false,lv:[{pts:0,done:false,hearts:0},{pts:0,done:false,hearts:0},{pts:0,done:false,hearts:0}]};
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+/* ===== Suara (WebAudio, tanpa file) ===== */
+var AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended'){try{AC.resume()}catch(e){}}return AC}
+function tone(f,t0,d,type,v){var c=ac();if(!c||!S.sound)return;try{var o=c.createOscillator(),g=c.createGain();o.type=type||'square';o.frequency.value=f;var t=c.currentTime+t0;g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.03)}catch(e){}}
+var sfx={
+ ok:function(){tone(660,0,.1);tone(990,.1,.25)},
+ bad:function(){tone(220,0,.18,'sawtooth');tone(150,.16,.3,'sawtooth')},
+ jump:function(){tone(300,0,.08,'square',.08);tone(520,.06,.1,'square',.08)},
+ win:function(){[523,659,784,1047].forEach(function(f,i){tone(f,i*.13,.22)})},
+ lose:function(){[392,330,262,196].forEach(function(f,i){tone(f,i*.18,.26,'triangle',.15)})},
+ click:function(){tone(500,0,.05,'square',.06)}
+};
+
+/* ===== Karakter (SVG orisinal, tanpa aset luar) ===== */
+function heroSVG(){return '<svg viewBox="0 0 90 124" width="90" height="124"><g stroke="#3b2a14" stroke-width="3" stroke-linejoin="round">'+
+'<ellipse cx="45" cy="120" rx="30" ry="4" fill="rgba(0,0,0,.25)" stroke="none"/>'+
+'<rect x="9" y="62" width="24" height="38" rx="10" fill="#ff8a1f"/>'+
+'<rect x="30" y="92" width="14" height="22" rx="5" fill="#2d3a8c"/><rect x="47" y="92" width="14" height="22" rx="5" fill="#2d3a8c"/>'+
+'<ellipse cx="35" cy="115" rx="14" ry="7" fill="#7a3f12"/><ellipse cx="57" cy="115" rx="14" ry="7" fill="#7a3f12"/>'+
+'<rect x="25" y="58" width="42" height="42" rx="15" fill="#8e44d9"/>'+
+'<ellipse cx="23" cy="78" rx="7" ry="14" fill="#8e44d9"/><ellipse cx="69" cy="78" rx="7" ry="14" fill="#8e44d9"/>'+
+'<circle cx="45" cy="36" r="25" fill="#ffd2a6"/>'+
+'<path d="M18 34 Q20 6 46 6 Q72 6 72 34 Z" fill="#17a8a0"/>'+
+'<rect x="48" y="28" width="34" height="9" rx="4" fill="#0f7f79"/>'+
+'<circle cx="44" cy="19" r="5" fill="#ffd400" stroke-width="2"/></g>'+
+'<circle cx="38" cy="45" r="3.4" fill="#222"/><circle cx="56" cy="45" r="3.4" fill="#222"/>'+
+'<path d="M38 53 Q47 61 56 53" stroke="#222" fill="none" stroke-width="3" stroke-linecap="round"/>'+
+'<circle cx="31" cy="51" r="4" fill="#ff9aa2" opacity=".75"/><circle cx="63" cy="51" r="4" fill="#ff9aa2" opacity=".75"/></svg>'}
+$('#heroTitle').innerHTML=heroSVG();$('#hero1').innerHTML=heroSVG();
+
+/* ===== Navigasi & HUD ===== */
+var LV=[{name:'Blok Kata Kerja',total:10,item:'Soal'},{name:'Pipa Bentuk Kata Kerja',total:5,item:'Pasangan'},{name:'Detektif Grammar',total:5,item:'Kalimat'}];
+function show(id){$$('.screen').forEach(function(s){s.classList.remove('active')});$('#'+id).classList.add('active');$('#hud').style.display=id.indexOf('sL')===0?'flex':'none';$('#modal').classList.remove('on')}
+function renderHearts(){var h='';for(var i=0;i<3;i++)h+='<span class="'+(i<S.hearts?'':'off')+'">♥</span>';$('#hearts').innerHTML=h}
+function hud(done){var l=LV[S.cur];$('#hudTitle').textContent='MISI '+(S.cur+1)+' · '+l.name.toUpperCase();$('#barFill').style.width=(done/l.total*100)+'%';$('#hudProg').textContent=l.item+' selesai: '+done+'/'+l.total;
+ $$('#path .node').forEach(function(n,i){n.className='node'+(S.lv[i].done?' done':(i===S.cur?' cur':''));n.textContent=S.lv[i].done?'✓':(i+1)});
+ renderHearts();$('#score').textContent='SKOR '+S.score}
+function popText(t,x,y){var p=document.createElement('div');p.className='pop';p.textContent=t;p.style.left=(x-40)+'px';p.style.top=y+'px';stage.appendChild(p);setTimeout(function(){p.remove()},1000)}
+function addPts(n,x,y){S.lv[S.cur].pts+=n;S.score+=n;$('#score').textContent='SKOR '+S.score;popText('+'+n,x,y)}
+function loseHeart(){S.hearts=Math.max(0,S.hearts-1);renderHearts();var h=$('#hearts');h.classList.remove('hit');void h.offsetWidth;h.classList.add('hit');if(S.hearts<=0){S.locked=true;setTimeout(failLevel,1000);return true}return false}
+function fb(id,type,html,next){var e=$('#'+id);e.className='fb '+type;e.innerHTML='<span class="msg">'+html+'</span>';if(next){var b=document.createElement('button');b.className='btn green small';b.textContent='LANJUT ▶';b.onclick=function(){sfx.click();next()};e.appendChild(b)}e.style.display='flex'}
+function starStr(n){var s='';for(var i=0;i<3;i++)s+='<span class="'+(i<n?'on':'off')+'">'+(i<n?'★':'☆')+'</span>';return s}
+function modal(o){var c=$('#mbox');c.innerHTML='<div class="mt '+(o.cls||'')+'">'+o.title+'</div>'+(o.sub?'<div class="ms">'+o.sub+'</div>':'')+(o.stars!=null?'<div class="mstars">'+starStr(o.stars)+'</div>':'')+'<div class="mb">'+(o.body||'')+'</div><div class="mbtn"></div>';
+ o.btns.forEach(function(b){var x=document.createElement('button');x.className='btn '+(b.cls||'');x.textContent=b.t;x.onclick=function(){sfx.click();b.fn()};c.querySelector('.mbtn').appendChild(x)});$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on')}
+
+var INTRO=[
+ {t:'Blok Kata Kerja',b:'Rudi menjalani harinya. Baca kalimat, lihat <b>verb infinitive</b>-nya, lalu ketuk blok dengan bentuk <b>Simple Present</b> yang tepat sesuai subjek!'},
+ {t:'Pipa Bentuk Kata Kerja',b:'Ubah infinitive menjadi bentuk <b>He / She / It</b>. Seret setiap blok kata kerja ke pipa yang cocok. Perhatikan akhiran -s, -es, -ies, dan has!'},
+ {t:'Detektif Grammar',b:'Ada <b>bug grammar</b> di cerita harian Rudi. Ketuk kata kerja yang tidak sesuai subjeknya, lalu pilih perbaikan yang benar!'}];
+function startLevel(n){S.cur=n;S.score-=S.lv[n].pts;S.lv[n].pts=0;S.lv[n].done=false;S.hearts=3;S.locked=true;show('sL'+(n+1));hud(0);
+ modal({title:'MISI '+(n+1),sub:INTRO[n].t,body:INTRO[n].b+'<br><span style="color:#b81a1a">♥ ♥ ♥ Kamu punya 3 nyawa.</span>',btns:[{t:'MULAI ▶',cls:'green',fn:function(){closeModal();S.locked=false;[L1,L2,L3][n].init()}}]})}
+function completeLevel(){var l=S.lv[S.cur];l.done=true;l.hearts=S.hearts;S.locked=true;hud(LV[S.cur].total);sfx.win();var last=S.cur===2;
+ modal({title:'MISI BERHASIL!',cls:'good',sub:'Misi '+(S.cur+1)+' · '+LV[S.cur].name,stars:S.hearts,body:'Skor misi: <b>'+l.pts+' / 100</b><br>Nyawa tersisa: <b>'+S.hearts+'</b>',btns:[{t:last?'LIHAT HASIL ▶':'MISI '+(S.cur+2)+' ▶',cls:'green',fn:function(){last?showResult():startLevel(S.cur+1)}}]})}
+function failLevel(){sfx.lose();modal({title:'MISI GAGAL',cls:'bad',sub:'Nyawa habis!',body:'Tenang, ulangi misi ini dan perhatikan <b>subjek</b> kalimatnya.<br>Ingat: He/She/It → V1 + s/es.',btns:[{t:'↻ ULANGI MISI',cls:'red',fn:function(){startLevel(S.cur)}}]})}
+
+/* ===== MISI 1 ===== */
+var Q1=[
+ {pre:'Rudi',post:'at 5.30 every morning.',inf:'wake up',ans:'wakes up',wrong:['wake up','waking up'],why:'Rudi = he → V1 + s: wake up → wakes up.'},
+ {pre:'I',post:'my teeth after breakfast.',inf:'brush',ans:'brush',wrong:['brushes','brushing'],why:'Subjek I → memakai V1: brush.'},
+ {pre:'My mother',post:'breakfast for the family.',inf:'cook',ans:'cooks',wrong:['cook','cooking'],why:'My mother = she → V1 + s: cooks.'},
+ {pre:'They',post:'to school by bus.',inf:'go',ans:'go',wrong:['goes','going'],why:'They → V1: go (tanpa -es).'},
+ {pre:'She',post:'her homework at night.',inf:'do',ans:'does',wrong:['do','doing'],why:'She → do + es = does.'},
+ {pre:'We',post:'football every Sunday.',inf:'play',ans:'play',wrong:['plays','playing'],why:'We → V1: play.'},
+ {pre:'The bus',post:'at seven o\'clock.',inf:'arrive',ans:'arrives',wrong:['arrive','arriving'],why:'The bus = it → V1 + s: arrives.'},
+ {pre:'Sinta',post:'English at school.',inf:'study',ans:'studies',wrong:['studys','study'],why:'Sinta = she; konsonan + y → ies: studies.'},
+ {pre:'Dina',post:'lunch at noon.',inf:'have',ans:'has',wrong:['have','haves'],why:'She/He/It memakai bentuk khusus: have → has.'},
+ {pre:'You',post:'your room every Saturday.',inf:'clean',ans:'clean',wrong:['cleans','cleaning'],why:'You → V1: clean (You tidak pakai -s).'}];
+var L1={i:0,mist:0,ans:false,
+ init:function(){this.i=0;this.render()},
+ render:function(){var q=Q1[this.i];this.mist=0;this.ans=false;
+  $('#l1Tag').textContent='Soal '+(this.i+1)+' dari '+Q1.length;
+  $('#l1Sent').innerHTML='<span class="sub">'+q.pre+'</span> <span class="blank" id="blank">______</span> <span class="inf">(to '+q.inf+')</span> '+q.post;
+  var opts=shuf([q.ans].concat(q.wrong));
+  $$('#l1Blocks .qblock').forEach(function(b,k){b.textContent=opts[k];b.className='qblock';b.disabled=false});
+  $('#fb1').style.display='none';$('#hero1').style.left='595px';hud(this.i);S.locked=false},
+ pick:function(b){if(S.locked||this.ans||b.disabled)return;ac();S.locked=true;var self=this,q=Q1[this.i],cx=b.offsetLeft+150,hero=$('#hero1');
+  hero.style.left=(cx-45)+'px';
+  setTimeout(function(){hero.classList.add('jump');sfx.jump()},380);
+  setTimeout(function(){hero.classList.remove('jump');b.classList.add('bump');setTimeout(function(){b.classList.remove('bump')},320);
+   if(b.textContent===q.ans){self.ans=true;b.classList.add('right');var bl=$('#blank');bl.textContent=q.ans;bl.classList.add('filled');addPts(self.mist?5:10,cx,340);sfx.ok();hud(self.i+1);
+    fb('fb1','ok','✔ Benar! '+q.why,function(){self.next()})}
+   else{b.classList.add('wrong');b.disabled=true;self.mist++;sfx.bad();var dead=loseHeart();
+    fb('fb1','no','✖ Belum tepat. Petunjuk: subjek "'+q.pre+'" termasuk I/You/We/They atau He/She/It?');if(!dead)S.locked=false}
+  },850)},
+ next:function(){this.i++;if(this.i>=Q1.length){completeLevel()}else{this.render()}}
+};
+$$('#l1Blocks .qblock').forEach(function(b){b.addEventListener('click',function(){L1.pick(b)})});
+
+/* ===== MISI 2 (seret & lepas / ketuk) ===== */
+var T2=[
+ {id:0,inf:'wake',form:'wakes',rule:'wake → wakes: kata kerja biasa + s untuk He/She/It.'},
+ {id:1,inf:'brush',form:'brushes',rule:'brush → brushes: berakhiran -sh → tambah es.'},
+ {id:2,inf:'study',form:'studies',rule:'study → studies: konsonan + y → ubah y jadi ies.'},
+ {id:3,inf:'go',form:'goes',rule:'go → goes: berakhiran -o → tambah es.'},
+ {id:4,inf:'have',form:'has',rule:'have → has: bentuk khusus (tidak beraturan).'}];
+var L2={done:0,mist:{},sel:null,
+ init:function(){this.done=0;this.mist={};this.sel=null;var tiles=$('#tiles'),pipes=$('#pipes');tiles.innerHTML='';pipes.innerHTML='';
+  shuf(T2).forEach(function(t){var d=document.createElement('div');d.className='tile';d.dataset.id=t.id;d.textContent='to '+t.inf;d.addEventListener('pointerdown',function(e){tileDown(e,d)});tiles.appendChild(d)});
+  shuf(T2).forEach(function(t){var p=document.createElement('div');p.className='pipe';p.dataset.id=t.id;p.innerHTML='<div class="lip">'+t.form+'</div><div class="body"><span>He / She / It</span></div>';p.addEventListener('click',function(){L2.pipeClick(p)});pipes.appendChild(p)});
+  fb('fb2','info','Seret blok kata kerja ke pipa yang tepat. Di layar sentuh, kamu juga bisa <b>ketuk blok</b> lalu <b>ketuk pipa</b>.');hud(0);S.locked=false},
+ select:function(tile){if(S.locked)return;sfx.click();var was=this.sel===tile;$$('.tile').forEach(function(t){t.classList.remove('sel')});this.sel=was?null:tile;if(this.sel)this.sel.classList.add('sel')},
+ pipeClick:function(p){if(Date.now()-lastDrag<150)return;if(this.sel&&!p.classList.contains('filled'))this.attempt(this.sel,p)},
+ attempt:function(tile,pipe){if(S.locked||pipe.classList.contains('filled'))return;var self=this,id=tile.dataset.id,t=T2[+id],r=pipe.getBoundingClientRect(),sr=stage.getBoundingClientRect();
+  var px=(r.left-sr.left)/scale+100,py=(r.top-sr.top)/scale-10;
+  $$('.tile').forEach(function(x){x.classList.remove('sel')});this.sel=null;
+  if(pipe.dataset.id===id){tile.classList.add('used');pipe.classList.add('filled');pipe.querySelector('.body').innerHTML='<span style="font-size:24px">to '+t.inf+'</span><span style="font-size:30px">↓</span><span style="font-size:26px;color:#ffe45e">'+t.form+' ✔</span>';
+   addPts(self.mist[id]?10:20,px-60,py);sfx.ok();self.done++;hud(self.done);
+   if(self.done>=T2.length){fb('fb2','ok','✔ Benar! '+t.rule+' Semua pipa terisi!');S.locked=true;setTimeout(completeLevel,1500)}
+   else fb('fb2','ok','✔ Benar! '+t.rule)}
+  else{self.mist[id]=true;sfx.bad();pipe.classList.add('bad');setTimeout(function(){pipe.classList.remove('bad')},450);
+   var dead=loseHeart();fb('fb2','no','✖ Belum cocok. Petunjuk: lihat akhiran kata "'+t.inf+'" lalu pilih pipa yang sesuai untuk He/She/It.');}
+ }};
+var drag=null,lastDrag=0;
+function tileDown(e,tile){if(S.locked||tile.classList.contains('used'))return;e.preventDefault();ac();drag={tile:tile,sx:e.clientX,sy:e.clientY,moved:false,ghost:null}}
+function ghostMove(e){var sr=stage.getBoundingClientRect(),g=drag.ghost;g.style.left=((e.clientX-sr.left)/scale-g.offsetWidth/2)+'px';g.style.top=((e.clientY-sr.top)/scale-g.offsetHeight/2)+'px'}
+function pipeAt(x,y){var els=document.elementsFromPoint(x,y);for(var i=0;i<els.length;i++){var p=els[i].closest&&els[i].closest('.pipe');if(p&&!p.classList.contains('filled'))return p}return null}
+function clearHl(){$$('.pipe.hl').forEach(function(p){p.classList.remove('hl')})}
+window.addEventListener('pointermove',function(e){if(!drag)return;
+ if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>8){drag.moved=true;var g=drag.tile.cloneNode(true);g.className='tile ghost';stage.appendChild(g);drag.ghost=g;drag.tile.classList.add('dragging')}
+ if(drag.moved){ghostMove(e);clearHl();var p=pipeAt(e.clientX,e.clientY);if(p)p.classList.add('hl')}});
+function endDrag(e,cancel){if(!drag)return;var d=drag;drag=null;if(d.ghost)d.ghost.remove();d.tile.classList.remove('dragging');clearHl();
+ if(d.moved){lastDrag=Date.now();if(!cancel){var p=pipeAt(e.clientX,e.clientY);if(p)L2.attempt(d.tile,p)}}
+ else if(!cancel){L2.select(d.tile)}}
+window.addEventListener('pointerup',function(e){endDrag(e,false)});
+window.addEventListener('pointercancel',function(e){endDrag(e,true)});
+
+/* ===== MISI 3 ===== */
+var S3=[
+ {text:'My sister wake up at six o\'clock every day.',bad:'wake',ans:'wakes',opts:['waking','waked'],why:'My sister = she → V1 + s: wakes up.'},
+ {text:'Rudi and his friends goes to school by bus.',bad:'goes',ans:'go',opts:['going','gos'],why:'Rudi and his friends = they → V1: go.'},
+ {text:'He brush his teeth before breakfast.',bad:'brush',ans:'brushes',opts:['brushs','brushing'],why:'He + brush (berakhiran -sh) → brushes.'},
+ {text:'I eats lunch in the canteen at noon.',bad:'eats',ans:'eat',opts:['eating','eated'],why:'Subjek I → V1: eat (tanpa -s).'},
+ {text:'My brother study English every Friday night.',bad:'study',ans:'studies',opts:['studys','studyes'],why:'My brother = he; konsonan + y → ies: studies.'}];
+var L3={i:0,phase:'find',mist:0,badIdx:-1,
+ init:function(){this.i=0;this.render()},
+ render:function(){var s=S3[this.i],self=this;this.mist=0;this.phase='find';$('#l3Tag').textContent='Kalimat '+(this.i+1)+' dari '+S3.length;
+  var words=s.text.split(' ');this.badIdx=words.findIndex(function(w){return w.replace(/[.,]/g,'')===s.bad});
+  var box=$('#l3Sent');box.innerHTML='';
+  words.forEach(function(w,k){var b=document.createElement('button');b.className='tok';b.textContent=w;b.addEventListener('click',function(){self.tok(b,k)});box.appendChild(b)});
+  $('#l3Opts').style.display='none';$('#fb3').style.display='none';hud(this.i);S.locked=false},
+ tok:function(b,k){if(S.locked||this.phase!=='find'||b.classList.contains('bad'))return;ac();var s=S3[this.i],self=this;
+  if(k===this.badIdx){this.phase='fix';b.classList.add('found');sfx.ok();
+   var opts=shuf([s.ans].concat(s.opts));var ob=$$('#l3Opts .qblock');ob.forEach(function(o,j){o.textContent=opts[j];o.className='qblock';o.disabled=false;o.onclick=function(){self.fix(o,b)}});
+   $('#l3Opts').style.display='flex';fb('fb3','info','🔎 Ketemu! Kata "'+s.bad+'" tidak cocok dengan subjeknya. Pilih bentuk yang benar:')}
+  else{b.classList.add('bad');this.mist++;sfx.bad();var dead=loseHeart();fb('fb3','no','✖ Bukan itu. Cari <b>kata kerja</b> yang tidak sesuai dengan subjeknya.');}},
+ fix:function(o,tokEl){if(S.locked||this.phase!=='fix'||o.disabled)return;var s=S3[this.i],self=this;
+  if(o.textContent===s.ans){this.phase='done';o.classList.add('right');tokEl.classList.remove('found');tokEl.classList.add('fixed');
+   var trail=tokEl.textContent.replace(/[A-Za-z']/g,'');tokEl.textContent=s.ans+trail;
+   addPts(this.mist?10:20,o.getBoundingClientRect().left>0?(o.getBoundingClientRect().left-stage.getBoundingClientRect().left)/scale+120:500,420);sfx.ok();hud(this.i+1);
+   fb('fb3','ok','✔ Bug diperbaiki! '+s.why,function(){self.next()})}
+  else{o.classList.add('wrong');o.disabled=true;this.mist++;sfx.bad();var dead=loseHeart();fb('fb3','no','✖ Belum tepat. Ingat aturan subjek + akhiran kata kerjanya.')}},
+ next:function(){this.i++;if(this.i>=S3.length)completeLevel();else this.render()}};
+
+/* ===== Hasil & Skor ===== */
+function showResult(){var rows='';LV.forEach(function(l,i){rows+='<div class="rrow"><span>Misi '+(i+1)+' · '+l.name+'</span><span style="color:#0c4fc4">'+S.lv[i].pts+' / 100</span><span class="st">'+starStr(S.lv[i].hearts)+'</span></div>'});
+ $('#resRows').innerHTML=rows;show('sResult');sfx.win()}
+function confetti(){var cols=['#ff5a5f','#ffd400','#52d13f','#3aa7ff','#c06bff'];for(var i=0;i<36;i++){var c=document.createElement('div');c.className='conf';c.style.left=(Math.random()*1260)+'px';c.style.background=cols[i%5];c.style.animationDuration=(2.5+Math.random()*2.5)+'s';c.style.animationDelay=(Math.random()*1.5)+'s';$('#sScore').appendChild(c);(function(x){setTimeout(function(){x.remove()},7000)})(c)}}
+function showScore(){var max=300,pct=Math.round(S.score/max*100),rank,msg;
+ if(pct>=90){rank='VERB MASTER 🏆';msg='Luar biasa! Kamu sangat menguasai Simple Present dalam daily activity.'}
+ else if(pct>=75){rank='VERB HERO 🥇';msg='Hebat! Sedikit lagi, perhatikan akhiran -s/-es/-ies untuk He/She/It.'}
+ else if(pct>=60){rank='VERB EXPLORER 🥈';msg='Bagus! Latih lagi aturan subjek dan bentuk kata kerja.'}
+ else{rank='VERB ROOKIE 🥉';msg='Ayo main lagi dan pelajari rumus Simple Present dengan teliti.'}
+ $('#finScore').textContent=S.score+' / '+max;$('#finPct').textContent='Ketepatan: '+pct+'%';$('#finRank').textContent=rank;$('#finMsg').textContent=msg;show('sScore');confetti();sfx.win()}
+function resetGame(){S.score=0;S.cur=0;S.hearts=3;S.locked=false;S.lv.forEach(function(l){l.pts=0;l.done=false;l.hearts=0});show('sTitle')}
+
+/* ===== Tombol ===== */
+$('#btnPlay').addEventListener('click',function(){ac();sfx.click();show('sInstr')});
+$('#btnBackTitle').addEventListener('click',function(){sfx.click();show('sTitle')});
+$('#btnStart1').addEventListener('click',function(){sfx.click();S.score=0;S.lv.forEach(function(l){l.pts=0;l.done=false;l.hearts=0});startLevel(0)});
+$('#btnToScore').addEventListener('click',function(){sfx.click();showScore()});
+$('#btnBackRes').addEventListener('click',function(){sfx.click();showResult()});
+$('#btnAgain').addEventListener('click',function(){sfx.click();resetGame()});
+$('#btnSnd').addEventListener('click',function(){S.sound=!S.sound;this.textContent=S.sound?'🔊':'🔇';sfx.click()});
+$('#btnHome').addEventListener('click',function(){var wasLocked=S.locked;S.locked=true;sfx.click();
+ modal({title:'Keluar dari misi?',body:'Kembali ke halaman awal. Skor permainan akan diulang dari awal.',btns:[{t:'LANJUT MAIN',cls:'green',fn:function(){closeModal();S.locked=wasLocked}},{t:'KE AWAL',cls:'red',fn:function(){resetGame()}}]})});
+})();
+</script>
+</body>
+</html>
